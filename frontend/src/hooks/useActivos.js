@@ -26,8 +26,7 @@ export const useActivos = () => {
   const [asignaciones, setAsignaciones] = useState([]);
   const [filters, setFilters] = useState({
     tipo_activo: '',
-    marca: '',
-    modelo: '',
+    codigo_inventario: '',
     serial: '',
     estado: '',
     custodia: '',
@@ -137,8 +136,7 @@ export const useActivos = () => {
       .filter(coincideCustodia)
       .filter((a) => !filters.custodio || a.empleado_asignado?.toLowerCase().includes(filters.custodio.toLowerCase()))
       .filter((a) => !filters.tipo_activo || a.tipo_activo === filters.tipo_activo)
-      .filter((a) => !filters.marca || a.marca?.toLowerCase().includes(filters.marca.toLowerCase()))
-      .filter((a) => !filters.modelo || a.modelo?.toLowerCase().includes(filters.modelo.toLowerCase()))
+      .filter((a) => !filters.codigo_inventario || a.codigo_inventario?.toLowerCase().includes(filters.codigo_inventario.toLowerCase()))
       .filter((a) => !filters.serial || a.serial?.toLowerCase().includes(filters.serial.toLowerCase()))
       .filter((a) => !filters.estado || a.estado === filters.estado)
       .filter((a) => !filters.id_oficina || a.id_oficina === filters.id_oficina)

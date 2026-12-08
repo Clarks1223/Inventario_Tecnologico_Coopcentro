@@ -139,27 +139,15 @@ const Activos = () => {
                   </Select>
                 </FormControl>
               </TableCell>
-              <TableCell sx={{ width: '9%' }}>
-                <Typography variant="subtitle2">Marca</Typography>
+              <TableCell sx={{ width: '12%' }}>
+                <Typography variant="subtitle2">Código de inventario</Typography>
                 <TextField
                   size="small"
                   variant="standard"
                   placeholder="Filtrar..."
-                  value={filters.marca}
+                  value={filters.codigo_inventario}
                   onChange={(e) =>
-                    setFilters({ ...filters, marca: e.target.value })
-                  }
-                />
-              </TableCell>
-              <TableCell sx={{ width: '9%' }}>
-                <Typography variant="subtitle2">Modelo</Typography>
-                <TextField
-                  size="small"
-                  variant="standard"
-                  placeholder="Filtrar..."
-                  value={filters.modelo}
-                  onChange={(e) =>
-                    setFilters({ ...filters, modelo: e.target.value })
+                    setFilters({ ...filters, codigo_inventario: e.target.value })
                   }
                 />
               </TableCell>
@@ -291,7 +279,7 @@ const Activos = () => {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={11} align="center" sx={{ py: 3 }}>
+                <TableCell colSpan={10} align="center" sx={{ py: 3 }}>
                   <LoadingSpinner />
                 </TableCell>
               </TableRow>
@@ -316,19 +304,8 @@ const Activos = () => {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    <Tooltip title={row.marca || ''}>
-                      <span>{row.marca}</span>
-                    </Tooltip>
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    <Tooltip title={row.modelo || ''}>
-                      <span>{row.modelo}</span>
+                    <Tooltip title={row.codigo_inventario || ''}>
+                      <span>{row.codigo_inventario || '—'}</span>
                     </Tooltip>
                   </TableCell>
                   <TableCell
@@ -465,7 +442,7 @@ const Activos = () => {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={11} align="center" sx={{ py: 3 }}>
+                <TableCell colSpan={10} align="center" sx={{ py: 3 }}>
                   No hay activos.
                 </TableCell>
               </TableRow>

@@ -35,7 +35,8 @@ public class AuthUseCaseImpl implements IAuthUseCase {
 		this.empleadoRepositorio = empleadoRepositorio;
 		this.passwordEncoder = passwordEncoder;
 		this.emailSender = emailSender;
-		this.frontendBaseUrl = frontendBaseUrl;
+		// Sin "/" final: evita enlaces tipo http://host//restablecer-contrasena.
+		this.frontendBaseUrl = frontendBaseUrl.trim().replaceAll("/+$", "");
 	}
 
 	@Override

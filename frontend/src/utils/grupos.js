@@ -47,3 +47,15 @@ export const asignadoA = (activo) => {
 /** Activos que pueden entrar a un grupo: operativos y sin grupo. */
 export const activosAgrupables = (activos) =>
   activos.filter((a) => a.estado === ESTADO_ACTIVO.OPERATIVO && a.id_grupo == null);
+
+const COLADOR_NOMBRES = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+
+/**
+ * Orden alfabetico por nombre, como lo lee una persona: sin distinguir
+ * mayusculas ni tildes, ignorando espacios sobrantes y con los numeros en
+ * orden natural ("Grupo 2" antes que "Grupo 10").
+ */
+export const ordenarGruposPorNombre = (grupos) =>
+  [...grupos].sort((a, b) =>
+    COLADOR_NOMBRES.compare((a.nombre || '').trim(), (b.nombre || '').trim())
+  );

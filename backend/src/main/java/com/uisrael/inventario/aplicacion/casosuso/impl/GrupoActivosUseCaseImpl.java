@@ -2,8 +2,10 @@ package com.uisrael.inventario.aplicacion.casosuso.impl;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -49,7 +51,7 @@ public class GrupoActivosUseCaseImpl implements IGrupoActivosUseCase {
 	@Override
 	@Transactional
 	public GrupoActivos guardar(GrupoActivos grupo) {
-		String nombre = grupo.getNombre() == null ? "" : grupo.getNombre().trim();
+		String nombre = capitalizarPalabras(grupo.getNombre());
 		if (nombre.isEmpty()) {
 			throw new NegocioException("El nombre del grupo es obligatorio");
 		}
@@ -151,6 +153,22 @@ public class GrupoActivosUseCaseImpl implements IGrupoActivosUseCase {
 		activo.setIdGrupo(null);
 		activoRepositorio.guardar(activo);
 		return resumen(idGrupo);
+	}
+
+	/**
+	 * Normaliza el nombre de un grupo: quita espacios sobrantes y deja cada
+	 * palabra con la primera letra en mayuscula y el resto en minuscula
+	 * ("asesor de CREDITO" -> "Asesor De Credito").
+	 */
+	static String capitalizarPalabras(String texto) {
+		if (texto == null || texto.isBlank()) {
+			return "";
+		}
+		Locale espanol = Locale.forLanguageTag("es");
+		return Arrays.stream(texto.trim().split("\\s+"))
+				.map(palabra -> palabra.substring(0, 1).toUpperCase(espanol)
+						+ palabra.substring(1).toLowerCase(espanol))
+				.collect(Collectors.joining(" "));
 	}
 
 	/** Texto legible para un activo que ya no esta en servicio. */

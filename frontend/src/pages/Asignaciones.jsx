@@ -42,7 +42,7 @@ import { useSession } from '../hooks/useSession';
 import PageHeader from '../components/ui/PageHeader';
 import ComentarioActaDialog from '../components/ui/ComentarioActaDialog';
 import { TIPO_ACTIVO_OPTIONS } from '../constants/activosConstants';
-import { esAsignable, etiquetaEstadoGrupo } from '../utils/grupos';
+import { esAsignable, etiquetaEstadoGrupo, ordenarGruposPorNombre } from '../utils/grupos';
 import { filtrarActivosPorTexto } from '../utils/filtrarActivos';
 
 const MAX_EMPLEADOS_VISIBLES = 100;
@@ -95,7 +95,7 @@ const Asignaciones = () => {
   const [asignandoGrupo, setAsignandoGrupo] = useState(false);
   const dialogoPantallaCompleta = useDialogFullScreen();
 
-  const gruposOrdenados = [...grupos].sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const gruposOrdenados = ordenarGruposPorNombre(grupos);
   const grupoElegido = grupos.find((g) => g.id_grupo === idGrupoElegido) || null;
   const activosDelGrupo = grupoElegido?.activos || [];
 

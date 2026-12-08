@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ESTADO_GRUPO, etiquetaEstadoGrupo, colorEstadoGrupo, esAsignable, activosAgrupables, asignadoA,
+  ordenarGruposPorNombre,
 } from '../grupos';
 
 describe('asignadoA', () => {
@@ -60,5 +61,26 @@ describe('activosAgrupables', () => {
       { id_activo: 5, estado: 'OPERATIVO' },
     ];
     expect(activosAgrupables(activos).map((a) => a.id_activo)).toEqual([1, 5]);
+  });
+});
+
+describe('ordenarGruposPorNombre', () => {
+  it('ordena alfabeticamente sin importar mayusculas, tildes, espacios ni numeros', () => {
+    const grupos = [
+      { nombre: 'caja 10' },
+      { nombre: '  Asesor credito 03 Pelileo' },
+      { nombre: 'Caja 2' },
+      { nombre: 'Ámbato bodega' },
+      { nombre: 'banca movil' },
+    ];
+    expect(ordenarGruposPorNombre(grupos).map((g) => g.nombre.trim())).toEqual([
+      'Ámbato bodega', 'Asesor credito 03 Pelileo', 'banca movil', 'Caja 2', 'caja 10',
+    ]);
+  });
+
+  it('no modifica la lista original', () => {
+    const grupos = [{ nombre: 'B' }, { nombre: 'A' }];
+    ordenarGruposPorNombre(grupos);
+    expect(grupos.map((g) => g.nombre)).toEqual(['B', 'A']);
   });
 });

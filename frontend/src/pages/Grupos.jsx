@@ -194,8 +194,7 @@ const Grupos = () => {
                 <TableHead>
                   <TableRow>
                     <TableCell>Serial</TableCell>
-                    <TableCell>Tipo</TableCell>
-                    <TableCell>Marca / Modelo</TableCell>
+                    <TableCell>Código de inventario</TableCell>
                     <TableCell>Asignado a</TableCell>
                     <TableCell>Estado</TableCell>
                   </TableRow>
@@ -206,8 +205,7 @@ const Grupos = () => {
                     return (
                       <TableRow key={activo.id_activo}>
                         <TableCell>{activo.serial}</TableCell>
-                        <TableCell>{activo.tipo_activo}</TableCell>
-                        <TableCell>{[activo.marca, activo.modelo].filter(Boolean).join(' ') || '—'}</TableCell>
+                        <TableCell>{activo.codigo_inventario || '—'}</TableCell>
                         <TableCell>{asignadoA(activo)}</TableCell>
                         <TableCell>
                           <Chip size="small" label={label} color={color} />

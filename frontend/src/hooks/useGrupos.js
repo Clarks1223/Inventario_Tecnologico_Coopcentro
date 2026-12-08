@@ -6,7 +6,7 @@ import { asignacionesService } from '../services/asignacionesService';
 import { empleadosService } from '../services/empleadosService';
 import { enriquecerActivos } from '../utils/dashboardStats';
 import { useSnackbar } from './useSnackbar';
-import { activosAgrupables } from '../utils/grupos';
+import { activosAgrupables, ordenarGruposPorNombre } from '../utils/grupos';
 
 const GRUPO_VACIO = { nombre: '', descripcion: '', ids_activos: [] };
 
@@ -48,7 +48,7 @@ export const useGrupos = () => {
   }, [fetchAll]);
 
   const gruposOrdenados = useMemo(
-    () => [...grupos].sort((a, b) => a.nombre.localeCompare(b.nombre)),
+    () => ordenarGruposPorNombre(grupos),
     [grupos]
   );
 

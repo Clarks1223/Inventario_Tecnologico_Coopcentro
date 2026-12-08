@@ -83,6 +83,24 @@ class GrupoActivosUseCaseImplTest {
 	}
 
 	@Test
+	void guardarPoneMayusculaInicialEnCadaPalabra() {
+		GrupoActivos guardado = useCase.guardar(grupo(0, "  asesor de   CREDITO 03 pelileo "));
+		assertEquals("Asesor De Credito 03 Pelileo", guardado.getNombre());
+	}
+
+	@Test
+	void guardarCapitalizaPalabrasConTilde() {
+		GrupoActivos guardado = useCase.guardar(grupo(0, "área de ÉXITO"));
+		assertEquals("Área De Éxito", guardado.getNombre());
+	}
+
+	@Test
+	void capitalizarPalabrasDejaVacioUnNombreEnBlanco() {
+		assertEquals("", GrupoActivosUseCaseImpl.capitalizarPalabras(null));
+		assertEquals("", GrupoActivosUseCaseImpl.capitalizarPalabras("   "));
+	}
+
+	@Test
 	void actualizarConElMismoNombreNoChocaConsigoMismo() {
 		assertDoesNotThrow(() -> useCase.guardar(grupo(1, "Caja 1")));
 	}
