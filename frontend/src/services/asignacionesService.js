@@ -7,21 +7,18 @@ export const asignacionesService = {
   getUsuariosTi: async () => {
     return await api.get('usuarios-ti');
   },
-  assignActivo: async ({ id_activo, id_empleado, id_usuario_ti, motivo }) => {
-    return await api.post('actas/asignar', { id_activo, id_empleado, id_usuario_ti, motivo });
+  // El técnico que firma el acta es siempre el usuario en sesión: el backend
+  // lo toma de la cookie de sesión, no se envía en el cuerpo.
+  assignActivo: async ({ id_activo, id_empleado, motivo }) => {
+    return await api.post('actas/asignar', { id_activo, id_empleado, motivo });
   },
-  returnActivo: async (idActa, motivo, idUsuarioTi, observacion) => {
-    return await api.post(`actas/${idActa}/devolver`, {
-      motivo,
-      id_usuario_ti: idUsuarioTi,
-      observacion,
-    });
+  returnActivo: async (idActa, motivo, observacion) => {
+    return await api.post(`actas/${idActa}/devolver`, { motivo, observacion });
   },
-  returnAllForEmpleado: async (idEmpleado, motivo, idUsuarioTi, observacion) => {
+  returnAllForEmpleado: async (idEmpleado, motivo, observacion) => {
     return await api.post('actas/devolver-todo-empleado', {
       id_empleado: idEmpleado,
       motivo,
-      id_usuario_ti: idUsuarioTi,
       observacion,
     });
   },

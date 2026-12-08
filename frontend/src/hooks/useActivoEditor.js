@@ -1,7 +1,6 @@
 import { useState, useCallback } from 'react';
 import { activosService } from '../services/activosService';
 import { useSnackbar } from './useSnackbar';
-import { useSession } from './useSession';
 import { ESTADO_ACTIVO } from '../constants/activosConstants';
 import { normalizarDescripcionEstado } from '../utils/descripcionEstado';
 
@@ -27,7 +26,6 @@ export const useActivoEditor = (onSaveSuccess) => {
   const [editId, setEditId] = useState(null);
 
   const showSnackbar = useSnackbar();
-  const { sesion } = useSession();
 
   const resetForm = useCallback(() => {
     setBaseData(emptyBaseData);
@@ -44,7 +42,6 @@ export const useActivoEditor = (onSaveSuccess) => {
       ...baseData,
       descripcion_estado: normalizarDescripcionEstado(baseData.descripcion_estado),
       tipo_activo: tipo,
-      id_usuario_ti: sesion?.id_usuario_ti,
     };
     payload.detalle = { ...detailData, id_activo: editId || 0 };
 
@@ -81,7 +78,7 @@ export const useActivoEditor = (onSaveSuccess) => {
 
       showSnackbar(errorMessage, 'error');
     }
-  }, [baseData, tipo, detailData, isEditing, editId, onSaveSuccess, resetForm, showSnackbar, sesion]);
+  }, [baseData, tipo, detailData, isEditing, editId, onSaveSuccess, resetForm, showSnackbar]);
 
   const handleEdit = useCallback(async (row) => {
     setIsEditing(true);

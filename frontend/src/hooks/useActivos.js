@@ -5,7 +5,6 @@ import { oficinasService } from '../services/oficinasService';
 import { empleadosService } from '../services/empleadosService';
 import { asignacionesService } from '../services/asignacionesService';
 import { useSnackbar } from './useSnackbar';
-import { useSession } from './useSession';
 import {
   ESTADO_ACTIVO,
   ESTADO_ACTA,
@@ -36,7 +35,6 @@ export const useActivos = () => {
     dominio: '',
   });
   const showSnackbar = useSnackbar();
-  const { sesion } = useSession();
 
   const fetchActivos = useCallback(async (signal) => {
     setIsLoading(true);
@@ -209,14 +207,13 @@ export const useActivos = () => {
       await activosService.updateActivo(id, {
         ...activo,
         estado,
-        id_usuario_ti: sesion?.id_usuario_ti,
       });
       fetchActivos();
       showSnackbar(mensajeExito, 'success');
     } catch (error) {
       showSnackbar(error.response?.data?.message || mensajeError, 'error');
     }
-  }, [allActivos, fetchActivos, showSnackbar, sesion]);
+  }, [allActivos, fetchActivos, showSnackbar]);
 
   const handleDecommission = useCallback(
     (id) => cambiarSituacion(id, ESTADO_ACTIVO.DADO_DE_BAJA,

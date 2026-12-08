@@ -4,7 +4,6 @@ import { empleadosService } from '../services/empleadosService';
 import { activosService } from '../services/activosService';
 import { oficinasService } from '../services/oficinasService';
 import { gruposService } from '../services/gruposService';
-import { useSession } from './useSession';
 import { useSnackbar } from './useSnackbar';
 import { useConfirmDialog } from './useConfirmDialog';
 import { ESTADO_ACTA, ESTADO_ACTIVO } from '../constants/activosConstants';
@@ -25,7 +24,6 @@ export const useAsignaciones = () => {
   const [oficinaFiltro, setOficinaFiltro] = useState(null);
   const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState(null);
 
-  const { sesion } = useSession();
   const showSnackbar = useSnackbar();
   const { confirmDialog, openConfirm, closeConfirm } = useConfirmDialog();
 
@@ -194,7 +192,7 @@ export const useAsignaciones = () => {
   // recepción y queda como custodio del activo en bodega.
   const handleReturn = useCallback(async (idActa, observacion) => {
     try {
-      await asignacionesService.returnActivo(idActa, null, sesion?.id_usuario_ti, observacion);
+      await asignacionesService.returnActivo(idActa, null, observacion);
       fetchAll();
       // El comentario ya quedó guardado en la devolución; no se reenvía.
       await archivarYAvisar(
@@ -204,12 +202,12 @@ export const useAsignaciones = () => {
     } catch (error) {
       showSnackbar(error.response?.data?.message || 'Error al devolver el activo', 'error');
     }
-  }, [fetchAll, showSnackbar, archivarYAvisar, sesion]);
+  }, [fetchAll, showSnackbar, archivarYAvisar]);
 
   const handleReturnAll = useCallback(async (idEmpleado, observacion) => {
     try {
       const { data } = await asignacionesService.returnAllForEmpleado(
-        idEmpleado, null, sesion?.id_usuario_ti, observacion
+        idEmpleado, null, observacion
       );
       fetchAll();
       // Las actas del lote ya están cerradas, así que se archivan por id: el
@@ -226,7 +224,7 @@ export const useAsignaciones = () => {
     } catch (error) {
       showSnackbar(error.response?.data?.message || 'Error al devolver los activos', 'error');
     }
-  }, [fetchAll, showSnackbar, archivarYAvisar, sesion]);
+  }, [fetchAll, showSnackbar, archivarYAvisar]);
 
   // Asigna varios activos al empleado. Cada uno es su propia acta, así que se
   // piden en secuencia y se informa cuántos pasaron y cuáles fallaron.
@@ -238,7 +236,6 @@ export const useAsignaciones = () => {
         await asignacionesService.assignActivo({
           id_activo,
           id_empleado: empleadoSeleccionado,
-          id_usuario_ti: sesion.id_usuario_ti,
           motivo,
         });
         asignados += 1;
@@ -262,7 +259,7 @@ export const useAsignaciones = () => {
       setOpen(false);
       fetchAll();
     }
-  }, [empleadoSeleccionado, sesion, fetchAll, showSnackbar, activoDe]);
+  }, [empleadoSeleccionado, fetchAll, showSnackbar, activoDe]);
 
   /**
    * Entrega el grupo completo al empleado seleccionado. El backend lo hace todo
@@ -276,7 +273,6 @@ export const useAsignaciones = () => {
     try {
       const { data } = await gruposService.asignarGrupo(id_grupo, {
         id_empleado: empleadoSeleccionado,
-        id_usuario_ti: sesion?.id_usuario_ti,
         motivo,
         observacion: null,
       });
@@ -294,7 +290,7 @@ export const useAsignaciones = () => {
       'No se pudieron generar las actas de entrega'
     );
     return true;
-  }, [empleadoSeleccionado, sesion, fetchAll, showSnackbar, archivarYAvisar]);
+  }, [empleadoSeleccionado, fetchAll, showSnackbar, archivarYAvisar]);
 
   /**
    * Archiva todas las actas vigentes del empleado, agrupadas entre sí (la PC

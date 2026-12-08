@@ -48,8 +48,8 @@ const Layout = () => {
   const navigate = useNavigate();
   const { sesion, logout } = useSession();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
 

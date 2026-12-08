@@ -1,49 +1,86 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useState, useCallback } from 'react';
+import { createContext, useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { authService } from '../services/authService';
+import { onSesionExpirada } from '../services/api';
 
 export const SessionContext = createContext(null);
 
-const STORAGE_KEY = 'sesion_usuario';
+// Versiones anteriores guardaban aquí los datos del usuario; ya no se usa.
+const CLAVE_LEGADA = 'sesion_usuario';
 
-const leerSesionGuardada = () => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-};
-
+/**
+ * La sesión vive en cookies HttpOnly que maneja el backend. Aquí solo se
+ * guardan en memoria los datos del usuario, que se piden al cargar la página.
+ */
 export function SessionProvider({ children }) {
-  const [sesion, setSesion] = useState(leerSesionGuardada);
+  const [sesion, setSesion] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [sesionExpirada, setSesionExpirada] = useState(false);
+  const sesionRef = useRef(null);
+
+  const establecerSesion = useCallback((nueva) => {
+    sesionRef.current = nueva;
+    setSesion(nueva);
+  }, []);
+
+  useEffect(() => {
+    localStorage.removeItem(CLAVE_LEGADA);
+    const controller = new AbortController();
+    authService
+      .obtenerSesion({ signal: controller.signal })
+      .then((response) => establecerSesion(response.data))
+      .catch(() => {
+        if (!controller.signal.aborted) establecerSesion(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCargando(false);
+      });
+    return () => controller.abort();
+  }, [establecerSesion]);
+
+  // Solo se avisa "sesión expirada" si había una sesión abierta; al cargar la
+  // página sin haber iniciado sesión simplemente se muestra el login.
+  useEffect(
+    () =>
+      onSesionExpirada(() => {
+        if (sesionRef.current) {
+          setSesionExpirada(true);
+        }
+        establecerSesion(null);
+      }),
+    [establecerSesion]
+  );
 
   const login = useCallback(async (correo, contrasena) => {
     const response = await authService.login(correo, contrasena);
-    setSesion(response.data);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(response.data));
+    setSesionExpirada(false);
+    establecerSesion(response.data);
     return response.data;
-  }, []);
+  }, [establecerSesion]);
 
-  const logout = useCallback(() => {
-    setSesion(null);
-    localStorage.removeItem(STORAGE_KEY);
-  }, []);
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // Aunque falle la llamada, localmente la sesión se cierra igual.
+    }
+    setSesionExpirada(false);
+    establecerSesion(null);
+  }, [establecerSesion]);
 
   const updateSesion = useCallback((cambiosParciales) => {
     setSesion((actual) => {
-      if (!actual) {
-        return actual;
-      }
-      const actualizada = { ...actual, ...cambiosParciales };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(actualizada));
+      const actualizada = actual ? { ...actual, ...cambiosParciales } : actual;
+      sesionRef.current = actualizada;
       return actualizada;
     });
   }, []);
 
   return (
-    <SessionContext.Provider value={{ sesion, login, logout, updateSesion }}>
+    <SessionContext.Provider
+      value={{ sesion, cargando, sesionExpirada, login, logout, updateSesion }}
+    >
       {children}
     </SessionContext.Provider>
   );

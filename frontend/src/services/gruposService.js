@@ -23,7 +23,7 @@ export const gruposService = {
     return await api.delete(`grupos/${id}/activos/${idActivo}`);
   },
   // Entrega el grupo completo al empleado; devuelve las actas de entrega creadas.
-  asignarGrupo: async (id, { id_empleado, id_usuario_ti, motivo, observacion }) => {
-    return await api.post(`grupos/${id}/asignar`, { id_empleado, id_usuario_ti, motivo, observacion });
+  asignarGrupo: async (id, { id_empleado, motivo, observacion }) => {
+    return await api.post(`grupos/${id}/asignar`, { id_empleado, motivo, observacion });
   },
 };

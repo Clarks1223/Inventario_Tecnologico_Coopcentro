@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import {
+  Alert,
   Box,
   Paper,
   Typography,
@@ -20,6 +21,11 @@ const Login = () => {
   const session = useSession();
   const showSnackbar = useSnackbar();
   const navigate = useNavigate();
+
+  // Con una sesión ya abierta (p. ej. al volver con "atrás") no tiene sentido el login.
+  if (!session.cargando && session.sesion) {
+    return <Navigate to="/" replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -56,6 +62,11 @@ const Login = () => {
         <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ mb: 3 }}>
           Inicia sesión con tu cuenta de TI
         </Typography>
+        {session.sesionExpirada && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            Tu sesión expiró. Inicia sesión de nuevo.
+          </Alert>
+        )}
         <TextField
           label="Correo"
           type="email"
