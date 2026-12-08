@@ -63,14 +63,6 @@ public class ActaEntregaRecepcionUseCaseImpl implements IActaEntregaRecepcionUse
 		}
 	}
 
-	private void generarPdfsDelPaqueteSinFallar(List<Integer> idsActas) {
-		try {
-			actaDocumentoUseCase.archivarLote(idsActas);
-		} catch (RuntimeException e) {
-			System.err.println("No se pudieron generar las actas del paquete: " + e.getMessage());
-		}
-	}
-
 	@Override
 	public ActaEntregaRecepcion buscarPorId(int idActa) {
 		return repositorio.buscarPorId(idActa)
@@ -277,15 +269,13 @@ public class ActaEntregaRecepcionUseCaseImpl implements IActaEntregaRecepcionUse
 				.map(ActaEntregaRecepcion::getIdActa)
 				.toList();
 
-		// Se cierran todas primero y recien despues se emiten las actas: asi el
-		// paquete se agrupa entre si (la PC con sus perifericos, el movil con su
-		// impresora) en vez de salir cada una suelta.
-		List<ActaEntregaRecepcion> devueltas = idsActasActivas.stream()
+		// El PDF NO se emite aqui (mismo motivo que en asignarGrupo): quien llama
+		// archiva el paquete despues con POST /actas/archivar-lote, en su propia
+		// transaccion, y asi se agrupa entre si (la PC con sus perifericos, el
+		// movil con su impresora) en vez de salir cada acta suelta.
+		return idsActasActivas.stream()
 				.map(idActaActiva -> devolver(idActaActiva, motivo, idUsuarioTi, observacion, false))
 				.toList();
-
-		generarPdfsDelPaqueteSinFallar(idsActasActivas);
-		return devueltas;
 	}
 
 }

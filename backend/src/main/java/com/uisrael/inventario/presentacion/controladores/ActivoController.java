@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +23,7 @@ import com.uisrael.inventario.aplicacion.casosuso.entrada.IActivoDetalleUseCase;
 import com.uisrael.inventario.aplicacion.casosuso.entrada.IActivoUseCase;
 import com.uisrael.inventario.aplicacion.casosuso.entrada.IGrupoActivosUseCase;
 import com.uisrael.inventario.dominio.entidades.Activo;
+import com.uisrael.inventario.dominio.entidades.SesionActiva;
 import com.uisrael.inventario.dominio.entidades.ActivoDetalle;
 import com.uisrael.inventario.dominio.entidades.GrupoActivos;
 import com.uisrael.inventario.presentacion.dto.request.ActivoRequestDto;
@@ -52,12 +54,13 @@ public class ActivoController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	public ActivoResponseDto guardar(@Valid @RequestBody ActivoRequestDto requestDto) {
+	public ActivoResponseDto guardar(@Valid @RequestBody ActivoRequestDto requestDto,
+			@AuthenticationPrincipal SesionActiva sesion) {
 		Activo activo = mapper.toDomain(requestDto);
 		activo.setCreatedAt(LocalDateTime.now());
 		activo.setUpdatedAt(LocalDateTime.now());
 		ActivoDetalle detalle = requestDto.getDetalle() == null ? null : detalleMapper.toDomain(requestDto.getDetalle());
-		Activo guardado = activoUseCase.guardar(activo, detalle, requestDto.getIdUsuarioTi());
+		Activo guardado = activoUseCase.guardar(activo, detalle, sesion.usuario().getIdUsuarioTi());
 		return enriquecerConDetalle(mapper.toResponseDto(guardado));
 	}
 
@@ -86,7 +89,8 @@ public class ActivoController {
 	}
 
 	@PutMapping("/{id}")
-	public ActivoResponseDto actualizar(@PathVariable("id") int id, @Valid @RequestBody ActivoRequestDto requestDto) {
+	public ActivoResponseDto actualizar(@PathVariable("id") int id, @Valid @RequestBody ActivoRequestDto requestDto,
+			@AuthenticationPrincipal SesionActiva sesion) {
 		Activo existente = activoUseCase.buscarPorId(id);
 		Activo activo = mapper.toDomain(requestDto);
 		activo.setIdActivo(id);
@@ -96,7 +100,7 @@ public class ActivoController {
 		activo.setCreatedAt(existente.getCreatedAt());
 		activo.setUpdatedAt(LocalDateTime.now());
 		ActivoDetalle detalle = requestDto.getDetalle() == null ? null : detalleMapper.toDomain(requestDto.getDetalle());
-		Activo guardado = activoUseCase.guardar(activo, detalle, requestDto.getIdUsuarioTi());
+		Activo guardado = activoUseCase.guardar(activo, detalle, sesion.usuario().getIdUsuarioTi());
 		return enriquecerConDetalle(mapper.toResponseDto(guardado));
 	}
 

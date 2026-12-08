@@ -12,10 +12,6 @@ public class AsignarGrupoRequestDto {
 	@Positive(message = "debe ser un número positivo")
 	private Integer idEmpleado;
 
-	@NotNull(message = "es obligatorio")
-	@Positive(message = "debe ser un número positivo")
-	private Integer idUsuarioTi;
-
 	private String motivo;
 
 	/** Comentario opcional que sale impreso en todas las actas de entrega del grupo. */

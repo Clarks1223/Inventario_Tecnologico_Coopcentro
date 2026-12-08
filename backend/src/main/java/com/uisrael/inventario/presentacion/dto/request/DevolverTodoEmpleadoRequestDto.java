@@ -18,8 +18,4 @@ public class DevolverTodoEmpleadoRequestDto {
 	@Size(max = 100, message = "no debe superar 100 caracteres")
 	private String observacion;
 
-	@NotNull(message = "es obligatorio")
-	@Positive(message = "debe ser un número positivo")
-	private Integer idUsuarioTi;
-
 }

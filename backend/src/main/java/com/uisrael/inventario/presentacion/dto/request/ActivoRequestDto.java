@@ -56,10 +56,6 @@ public class ActivoRequestDto {
 	@Positive(message = "debe ser un número positivo")
 	private Integer idOficina;
 
-	@NotNull(message = "es obligatorio")
-	@Positive(message = "debe ser un número positivo")
-	private Integer idUsuarioTi;
-
 	// El limite lo impone el acta: en la celda de observacion mas angosta
 	// (147 pt de las plantillas de PC) caben 40 caracteres al tamano de fuente
 	// del formulario. Se deja en 30 para que quepa holgado en cualquier caso.

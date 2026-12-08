@@ -232,6 +232,12 @@ public class ActaDocumentoUseCaseImpl implements IActaDocumentoUseCase {
 				return PLANTILLA_MOVILES;
 			}
 			case "periferico" -> {
+				// En un paquete, el acta del periferico representa la hoja extra
+				// donde cayo junto con los demas perifericos que no cupieron en
+				// la hoja de ninguna PC.
+				if (paquete != null && completarHojaDePerifericos(paquete, activo.getIdActivo(), valores)) {
+					return PLANTILLA_PCS;
+				}
 				// Cada periferico va en SU fila (Teclado / Mouse / Monitor), no en
 				// la de EQUIPO: esa es la del computador y dejarla ocupada por un
 				// mouse hace ilegible el acta.
@@ -259,12 +265,22 @@ public class ActaDocumentoUseCaseImpl implements IActaDocumentoUseCase {
 		}
 	}
 
+	/** Filas genericas "Periferico_AdicionalN" que tiene cada hoja de PCs. */
+	private static final int ADICIONALES_POR_HOJA = 2;
+
 	/**
-	 * Ubicacion que le toco a un periferico en el reparto entre las PCs del
-	 * empleado: indiceEquipo -1 significa que no cupo en ninguna acta.
+	 * Hoja de PCs que le toco a un periferico en el reparto. Las hojas
+	 * 0..totalEquipos-1 son las de cada PC; las siguientes son hojas solo de
+	 * perifericos (fila de EQUIPO en blanco) para los que no cupieron.
 	 */
-	private record UbicacionPeriferico(int indiceEquipo, String slotDedicado, int numeroAdicional,
+	private record UbicacionPeriferico(int indiceHoja, String slotDedicado, int numeroAdicional,
 			String tipoDispositivo) {
+	}
+
+	/** Filas ya ocupadas de una hoja de PCs durante el reparto. */
+	private static final class OcupacionHoja {
+		private final Set<String> slotsDedicados = new HashSet<>();
+		private int adicionales;
 	}
 
 	/**
@@ -282,49 +298,104 @@ public class ActaDocumentoUseCaseImpl implements IActaDocumentoUseCase {
 	}
 
 	/**
-	 * Reparte los perifericos entre los equipos (en orden de asignacion) de modo
-	 * que cada periferico aparezca en UNA sola acta: primero intenta el slot
-	 * dedicado (teclado/mouse/monitor) de cada PC en orden, y si no hay libre
-	 * usa los 2 slots genericos "Periferico_AdicionalN". El reparto es
-	 * deterministico: mismo resultado sin importar cual acta se imprima.
+	 * Reparte los perifericos en hojas de PCs de modo que cada periferico
+	 * aparezca en UNA sola acta y se usen las menos hojas posibles: primero las
+	 * hojas de cada PC (en orden de asignacion) y, cuando ya no caben, hojas
+	 * extra solo de perifericos. En cada hoja intenta su fila dedicada
+	 * (teclado/mouse/monitor) y si no hay libre usa las filas genericas
+	 * "Periferico_AdicionalN". El reparto es deterministico: mismo resultado
+	 * sin importar cual acta se imprima.
 	 */
 	private Map<Integer, UbicacionPeriferico> repartirPerifericos(int totalEquipos, List<Activo> perifericos) {
-		Map<Integer, UbicacionPeriferico> reparto = new HashMap<>();
-		Map<String, boolean[]> ocupacion = new HashMap<>();
-		SLOTS_DEDICADOS.values().forEach(slot -> ocupacion.put(slot, new boolean[totalEquipos]));
-		int[] adicionalesOcupados = new int[totalEquipos];
-
+		Map<Integer, String> tipoPorActivo = new HashMap<>();
 		for (Activo periferico : perifericos) {
-			ActivoDetalle detallePeriferico = activoDetalleRepositorio.buscarPorId(periferico.getIdActivo()).orElse(null);
-			String tipoDispositivo = detallePeriferico == null ? null : detallePeriferico.getTipoDispositivo();
-			String slotDeseado = slotDedicadoDe(tipoDispositivo);
+			tipoPorActivo.put(periferico.getIdActivo(), activoDetalleRepositorio.buscarPorId(periferico.getIdActivo())
+					.map(ActivoDetalle::getTipoDispositivo).orElse(null));
+		}
 
-			int destino = -1;
-			String slotDedicado = null;
-			if (slotDeseado != null) {
-				boolean[] ocupado = ocupacion.get(slotDeseado);
-				for (int i = 0; i < totalEquipos && destino == -1; i++) {
-					if (!ocupado[i]) {
-						ocupado[i] = true;
-						destino = i;
-						slotDedicado = slotDeseado;
-					}
-				}
-			}
-			int numeroAdicional = 0;
-			if (destino == -1) {
-				for (int i = 0; i < totalEquipos && destino == -1; i++) {
-					if (adicionalesOcupados[i] < 2) {
-						adicionalesOcupados[i]++;
-						numeroAdicional = adicionalesOcupados[i];
-						destino = i;
-					}
-				}
-			}
-			reparto.put(periferico.getIdActivo(),
-					new UbicacionPeriferico(destino, slotDedicado, numeroAdicional, tipoDispositivo));
+		Map<Integer, UbicacionPeriferico> reparto = new HashMap<>();
+		List<OcupacionHoja> hojas = new ArrayList<>();
+		for (int i = 0; i < totalEquipos; i++) {
+			hojas.add(new OcupacionHoja());
+		}
+		List<Activo> pendientes = ubicarEnHojas(perifericos, tipoPorActivo, hojas, 0, reparto);
+		// Lo que no cupo en las hojas de las PCs va a hojas nuevas solo de
+		// perifericos, de una en una: cada hoja nueva siempre recibe al menos uno.
+		while (!pendientes.isEmpty()) {
+			hojas.add(new OcupacionHoja());
+			pendientes = ubicarEnHojas(pendientes, tipoPorActivo, hojas, hojas.size() - 1, reparto);
 		}
 		return reparto;
+	}
+
+	/**
+	 * Ubica los perifericos en las hojas desde el indice dado. Primero llena las
+	 * filas dedicadas y despues las genericas: asi un segundo teclado no le quita
+	 * la fila generica a una diadema que solo puede ir ahi.
+	 *
+	 * @return los perifericos que no cupieron, en su orden original.
+	 */
+	private List<Activo> ubicarEnHojas(List<Activo> perifericos, Map<Integer, String> tipoPorActivo,
+			List<OcupacionHoja> hojas, int desdeHoja, Map<Integer, UbicacionPeriferico> reparto) {
+		// Primero los que solo pueden ir en fila generica (diadema, webcam...) y
+		// despues los teclados/mouse/monitores que se quedaron sin su fila: estos
+		// ultimos aun pueden usar la fila dedicada de una hoja nueva.
+		List<Activo> sinFilaDedicada = new ArrayList<>();
+		List<Activo> dedicadosSobrantes = new ArrayList<>();
+		for (Activo periferico : perifericos) {
+			String tipoDispositivo = tipoPorActivo.get(periferico.getIdActivo());
+			String slot = slotDedicadoDe(tipoDispositivo);
+			int destino = -1;
+			for (int i = desdeHoja; slot != null && i < hojas.size() && destino == -1; i++) {
+				if (hojas.get(i).slotsDedicados.add(slot)) {
+					destino = i;
+				}
+			}
+			if (destino == -1) {
+				(slot == null ? sinFilaDedicada : dedicadosSobrantes).add(periferico);
+			} else {
+				reparto.put(periferico.getIdActivo(), new UbicacionPeriferico(destino, slot, 0, tipoDispositivo));
+			}
+		}
+
+		sinFilaDedicada.addAll(dedicadosSobrantes);
+		List<Activo> pendientes = new ArrayList<>();
+		for (Activo periferico : sinFilaDedicada) {
+			int destino = -1;
+			for (int i = desdeHoja; i < hojas.size() && destino == -1; i++) {
+				if (hojas.get(i).adicionales < ADICIONALES_POR_HOJA) {
+					destino = i;
+				}
+			}
+			if (destino == -1) {
+				pendientes.add(periferico);
+			} else {
+				OcupacionHoja hoja = hojas.get(destino);
+				hoja.adicionales++;
+				reparto.put(periferico.getIdActivo(), new UbicacionPeriferico(destino, null, hoja.adicionales,
+						tipoPorActivo.get(periferico.getIdActivo())));
+			}
+		}
+		return pendientes;
+	}
+
+	/** PCs y perifericos del paquete, en el orden en que aparecen. */
+	private void recolectarPcsYPerifericos(List<ActaEntregaRecepcion> paquete, List<Integer> equiposPc,
+			List<Activo> perifericos) {
+		for (ActaEntregaRecepcion actaActiva : paquete) {
+			Activo candidato = activoRepositorio.buscarPorId(actaActiva.getIdActivo()).orElse(null);
+			if (candidato == null) {
+				continue;
+			}
+			boolean esPc = "desktop".equals(candidato.getTipoActivo()) || "laptop".equals(candidato.getTipoActivo());
+			if (esPc) {
+				if (!equiposPc.contains(candidato.getIdActivo())) {
+					equiposPc.add(candidato.getIdActivo());
+				}
+			} else if ("periferico".equals(candidato.getTipoActivo())) {
+				perifericos.add(candidato);
+			}
+		}
 	}
 
 	/**
@@ -335,31 +406,44 @@ public class ActaDocumentoUseCaseImpl implements IActaDocumentoUseCase {
 			Map<String, String> valores) {
 		List<Integer> equiposPc = new ArrayList<>();
 		List<Activo> perifericos = new ArrayList<>();
-		for (ActaEntregaRecepcion actaActiva : paquete) {
-			Activo candidato = activoRepositorio.buscarPorId(actaActiva.getIdActivo()).orElse(null);
-			if (candidato == null) {
-				continue;
-			}
-			boolean esPc = "desktop".equals(candidato.getTipoActivo()) || "laptop".equals(candidato.getTipoActivo());
-			if (esPc && !equiposPc.contains(candidato.getIdActivo())) {
-				equiposPc.add(candidato.getIdActivo());
-			} else if ("periferico".equals(candidato.getTipoActivo())) {
-				perifericos.add(candidato);
-			}
-		}
+		recolectarPcsYPerifericos(paquete, equiposPc, perifericos);
 		// Si el equipo no viene en el paquete (p. ej. su acta ya se cerro),
 		// participa al final del reparto para seguir mostrando los perifericos
 		// que le correspondan sin quitarselos a las PCs que si estan.
 		if (!equiposPc.contains(idActivoEquipo)) {
 			equiposPc.add(idActivoEquipo);
 		}
-
-		int indiceEquipoActa = equiposPc.indexOf(idActivoEquipo);
 		Map<Integer, UbicacionPeriferico> reparto = repartirPerifericos(equiposPc.size(), perifericos);
+		completarPerifericosDeHoja(perifericos, reparto, equiposPc.indexOf(idActivoEquipo), valores);
+	}
 
+	/**
+	 * Acta de un periferico dentro de un paquete: es la hoja extra donde cayo
+	 * (si no cupo en la de ninguna PC) y lleva todos los perifericos de esa hoja,
+	 * con la fila de EQUIPO en blanco.
+	 *
+	 * @return false si el periferico no esta en el paquete (se imprime suelto).
+	 */
+	private boolean completarHojaDePerifericos(List<ActaEntregaRecepcion> paquete, int idActivoPeriferico,
+			Map<String, String> valores) {
+		List<Integer> equiposPc = new ArrayList<>();
+		List<Activo> perifericos = new ArrayList<>();
+		recolectarPcsYPerifericos(paquete, equiposPc, perifericos);
+		Map<Integer, UbicacionPeriferico> reparto = repartirPerifericos(equiposPc.size(), perifericos);
+		UbicacionPeriferico ubicacion = reparto.get(idActivoPeriferico);
+		if (ubicacion == null) {
+			return false;
+		}
+		completarPerifericosDeHoja(perifericos, reparto, ubicacion.indiceHoja(), valores);
+		return true;
+	}
+
+	/** Escribe en la hoja indiceHoja los perifericos que le tocaron en el reparto. */
+	private void completarPerifericosDeHoja(List<Activo> perifericos, Map<Integer, UbicacionPeriferico> reparto,
+			int indiceHoja, Map<String, String> valores) {
 		for (Activo periferico : perifericos) {
 			UbicacionPeriferico ubicacion = reparto.get(periferico.getIdActivo());
-			if (ubicacion == null || ubicacion.indiceEquipo() != indiceEquipoActa) {
+			if (ubicacion == null || ubicacion.indiceHoja() != indiceHoja) {
 				continue;
 			}
 			if (ubicacion.slotDedicado() != null) {
@@ -497,10 +581,14 @@ public class ActaDocumentoUseCaseImpl implements IActaDocumentoUseCase {
 			}
 		}
 
+		// Los perifericos que no caben en la hoja de ninguna PC se agrupan en hojas
+		// extra: cada hoja extra sale UNA vez, representada por el acta de su
+		// primer periferico, en vez de una hoja por periferico.
 		Map<Integer, UbicacionPeriferico> reparto = repartirPerifericos(equiposPc.size(), perifericos);
+		Set<Integer> hojasExtraEmitidas = new HashSet<>();
 		for (Activo periferico : perifericos) {
-			UbicacionPeriferico ubicacion = reparto.get(periferico.getIdActivo());
-			if (ubicacion == null || ubicacion.indiceEquipo() == -1) {
+			int indiceHoja = reparto.get(periferico.getIdActivo()).indiceHoja();
+			if (indiceHoja >= equiposPc.size() && hojasExtraEmitidas.add(indiceHoja)) {
 				resultado.add(actaPorActivo.get(periferico.getIdActivo()));
 			}
 		}

@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.uisrael.inventario.dominio.excepciones.NegocioException;
+import com.uisrael.inventario.dominio.excepciones.SesionInvalidaException;
+import com.uisrael.inventario.dominio.excepciones.SesionYaRenovadaException;
 import com.uisrael.inventario.presentacion.dto.response.ErrorResponseDto;
 
 /**
@@ -64,6 +66,18 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(NegocioException.class)
 	public ResponseEntity<ErrorResponseDto> manejarNegocio(NegocioException e) {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponseDto(e.getMessage()));
+	}
+
+	/** Sesion vencida o revocada: el frontend vuelve a la pantalla de login. */
+	@ExceptionHandler(SesionInvalidaException.class)
+	public ResponseEntity<ErrorResponseDto> manejarSesionInvalida(SesionInvalidaException e) {
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponseDto(e.getMessage()));
+	}
+
+	/** Otra pestana renovo la sesion al mismo tiempo: el frontend solo reintenta. */
+	@ExceptionHandler(SesionYaRenovadaException.class)
+	public ResponseEntity<ErrorResponseDto> manejarSesionYaRenovada(SesionYaRenovadaException e) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponseDto(e.getMessage()));
 	}
 
 	/**

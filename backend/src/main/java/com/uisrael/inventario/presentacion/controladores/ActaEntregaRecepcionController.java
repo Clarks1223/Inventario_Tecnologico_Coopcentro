@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.uisrael.inventario.aplicacion.casosuso.entrada.IActaDocumentoUseCase;
 import com.uisrael.inventario.aplicacion.casosuso.entrada.IActaEntregaRecepcionUseCase;
 import com.uisrael.inventario.dominio.entidades.ActaEntregaRecepcion;
+import com.uisrael.inventario.dominio.entidades.SesionActiva;
 import com.uisrael.inventario.presentacion.dto.request.AsignarActivoRequestDto;
 import com.uisrael.inventario.presentacion.dto.request.DevolverActivoRequestDto;
 import com.uisrael.inventario.dominio.documentos.ActasArchivadas;
@@ -96,23 +98,26 @@ public class ActaEntregaRecepcionController {
 
 	@PostMapping("/asignar")
 	@ResponseStatus(HttpStatus.CREATED)
-	public ActaEntregaRecepcionResponseDto asignar(@Valid @RequestBody AsignarActivoRequestDto requestDto) {
+	public ActaEntregaRecepcionResponseDto asignar(@Valid @RequestBody AsignarActivoRequestDto requestDto,
+			@AuthenticationPrincipal SesionActiva sesion) {
 		ActaEntregaRecepcion acta = actaUseCase.asignar(requestDto.getIdActivo(), requestDto.getIdEmpleado(),
-				requestDto.getIdUsuarioTi(), requestDto.getMotivo());
+				sesion.usuario().getIdUsuarioTi(), requestDto.getMotivo());
 		return mapper.toResponseDto(acta);
 	}
 
 	@PostMapping("/{id}/devolver")
-	public ActaEntregaRecepcionResponseDto devolver(@PathVariable("id") int id, @Valid @RequestBody DevolverActivoRequestDto requestDto) {
-		ActaEntregaRecepcion acta = actaUseCase.devolver(id, requestDto.getMotivo(), requestDto.getIdUsuarioTi(),
+	public ActaEntregaRecepcionResponseDto devolver(@PathVariable("id") int id, @Valid @RequestBody DevolverActivoRequestDto requestDto,
+			@AuthenticationPrincipal SesionActiva sesion) {
+		ActaEntregaRecepcion acta = actaUseCase.devolver(id, requestDto.getMotivo(), sesion.usuario().getIdUsuarioTi(),
 				requestDto.getObservacion());
 		return mapper.toResponseDto(acta);
 	}
 
 	@PostMapping("/devolver-todo-empleado")
-	public List<ActaEntregaRecepcionResponseDto> devolverTodoEmpleado(@Valid @RequestBody DevolverTodoEmpleadoRequestDto requestDto) {
+	public List<ActaEntregaRecepcionResponseDto> devolverTodoEmpleado(@Valid @RequestBody DevolverTodoEmpleadoRequestDto requestDto,
+			@AuthenticationPrincipal SesionActiva sesion) {
 		return actaUseCase
-				.devolverTodoEmpleado(requestDto.getIdEmpleado(), requestDto.getMotivo(), requestDto.getIdUsuarioTi(),
+				.devolverTodoEmpleado(requestDto.getIdEmpleado(), requestDto.getMotivo(), sesion.usuario().getIdUsuarioTi(),
 						requestDto.getObservacion())
 				.stream().map(mapper::toResponseDto).toList();
 	}

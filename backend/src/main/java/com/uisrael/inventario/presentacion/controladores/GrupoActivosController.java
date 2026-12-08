@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.uisrael.inventario.aplicacion.casosuso.entrada.IActaEntregaRecepcionUseCase;
 import com.uisrael.inventario.aplicacion.casosuso.entrada.IGrupoActivosUseCase;
 import com.uisrael.inventario.dominio.entidades.GrupoActivos;
+import com.uisrael.inventario.dominio.entidades.SesionActiva;
 import com.uisrael.inventario.presentacion.dto.request.AgregarActivosGrupoRequestDto;
 import com.uisrael.inventario.presentacion.dto.request.AsignarGrupoRequestDto;
 import com.uisrael.inventario.presentacion.dto.request.GrupoActivosRequestDto;
@@ -90,9 +92,9 @@ public class GrupoActivosController {
 	@PostMapping("/{id}/asignar")
 	@ResponseStatus(HttpStatus.CREATED)
 	public List<ActaEntregaRecepcionResponseDto> asignar(@PathVariable("id") int id,
-			@Valid @RequestBody AsignarGrupoRequestDto requestDto) {
+			@Valid @RequestBody AsignarGrupoRequestDto requestDto, @AuthenticationPrincipal SesionActiva sesion) {
 		return actaUseCase
-				.asignarGrupo(id, requestDto.getIdEmpleado(), requestDto.getIdUsuarioTi(), requestDto.getMotivo(),
+				.asignarGrupo(id, requestDto.getIdEmpleado(), sesion.usuario().getIdUsuarioTi(), requestDto.getMotivo(),
 						requestDto.getObservacion())
 				.stream().map(actaMapper::toResponseDto).toList();
 	}

@@ -1,9 +1,17 @@
 package com.uisrael.inventario.aplicacion.casosuso.entrada;
 
-import com.uisrael.inventario.dominio.entidades.SesionUsuario;
+import java.util.Optional;
+
+import com.uisrael.inventario.dominio.entidades.SesionActiva;
+import com.uisrael.inventario.dominio.entidades.SesionIniciada;
 
 public interface IAuthUseCase {
-	SesionUsuario iniciarSesion(String correo, String contrasena);
+	SesionIniciada iniciarSesion(String correo, String contrasena, String ip, String userAgent);
+	Optional<SesionActiva> validarSesion(String tokenSesion);
+	SesionIniciada renovarSesion(String tokenRenovacion);
+	void cerrarSesion(String tokenSesion, String tokenRenovacion);
+	void cerrarOtrasSesiones(int idUsuarioTi, long idSesionActual);
+	int eliminarSesionesVencidas();
 	void solicitarRecuperacion(String correo);
 	void restablecerContrasena(String token, String contrasenaNueva, String confirmarContrasenaNueva);
 }

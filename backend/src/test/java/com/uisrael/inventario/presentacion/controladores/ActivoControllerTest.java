@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -21,6 +22,8 @@ import com.uisrael.inventario.aplicacion.casosuso.entrada.IActivoUseCase;
 import com.uisrael.inventario.aplicacion.casosuso.entrada.IGrupoActivosUseCase;
 import com.uisrael.inventario.dominio.entidades.Activo;
 import com.uisrael.inventario.dominio.entidades.GrupoActivos;
+import com.uisrael.inventario.dominio.entidades.SesionActiva;
+import com.uisrael.inventario.dominio.entidades.SesionUsuario;
 import com.uisrael.inventario.presentacion.dto.request.ActivoRequestDto;
 import com.uisrael.inventario.presentacion.dto.response.ActivoResponseDto;
 import com.uisrael.inventario.presentacion.mapeadores.IActivoDetalleDtoMapperImpl;
@@ -53,12 +56,13 @@ class ActivoControllerTest {
 		when(activoUseCase.buscarPorId(20)).thenReturn(existente);
 		ActivoRequestDto request = new ActivoRequestDto();
 		request.setSerial("SN-20");
-		request.setIdUsuarioTi(3);
+		SesionActiva sesion = new SesionActiva(1L,
+				new SesionUsuario(3, 7, "Ana", "Tecnica", "ana@empresa.com", "administrador", false));
 
-		controller.actualizar(20, request);
+		controller.actualizar(20, request, sesion);
 
 		ArgumentCaptor<Activo> captor = ArgumentCaptor.forClass(Activo.class);
-		verify(activoUseCase).guardar(captor.capture(), isNull(), any(Integer.class));
+		verify(activoUseCase).guardar(captor.capture(), isNull(), eq(3));
 		assertEquals(5, captor.getValue().getIdGrupo());
 	}
 

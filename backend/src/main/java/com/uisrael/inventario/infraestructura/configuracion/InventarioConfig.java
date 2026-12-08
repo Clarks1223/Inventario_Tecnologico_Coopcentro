@@ -1,12 +1,13 @@
 package com.uisrael.inventario.infraestructura.configuracion;
 
+import java.time.Clock;
+import java.time.Duration;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonParser;
@@ -45,7 +46,9 @@ import com.uisrael.inventario.dominio.repositorios.ICargoRepositorio;
 import com.uisrael.inventario.dominio.repositorios.IEmpleadoRepositorio;
 import com.uisrael.inventario.dominio.repositorios.IGrupoActivosRepositorio;
 import com.uisrael.inventario.dominio.repositorios.IOficinaRepositorio;
+import com.uisrael.inventario.dominio.repositorios.ISesionTokenRepositorio;
 import com.uisrael.inventario.dominio.repositorios.IUsuarioTiRepositorio;
+import com.uisrael.inventario.dominio.valores.PoliticaSesion;
 import com.uisrael.inventario.infraestructura.correo.GraphEmailSenderImpl;
 import com.uisrael.inventario.infraestructura.documentos.ActaPdfGeneradorImpl;
 import com.uisrael.inventario.infraestructura.persistencia.adaptadores.ActaEntregaRecepcionRepositorioImpl;
@@ -55,6 +58,7 @@ import com.uisrael.inventario.infraestructura.persistencia.adaptadores.CargoRepo
 import com.uisrael.inventario.infraestructura.persistencia.adaptadores.EmpleadoRepositorioImpl;
 import com.uisrael.inventario.infraestructura.persistencia.adaptadores.GrupoActivosRepositorioImpl;
 import com.uisrael.inventario.infraestructura.persistencia.adaptadores.OficinaRepositorioImpl;
+import com.uisrael.inventario.infraestructura.persistencia.adaptadores.SesionTokenRepositorioImpl;
 import com.uisrael.inventario.infraestructura.persistencia.adaptadores.UsuarioTiRepositorioImpl;
 import com.uisrael.inventario.infraestructura.persistencia.mapeadores.IActaEntregaRecepcionJpaMapper;
 import com.uisrael.inventario.infraestructura.persistencia.mapeadores.IActivoDetalleJpaMapper;
@@ -63,6 +67,7 @@ import com.uisrael.inventario.infraestructura.persistencia.mapeadores.ICargoJpaM
 import com.uisrael.inventario.infraestructura.persistencia.mapeadores.IEmpleadoJpaMapper;
 import com.uisrael.inventario.infraestructura.persistencia.mapeadores.IGrupoActivosJpaMapper;
 import com.uisrael.inventario.infraestructura.persistencia.mapeadores.IOficinaJpaMapper;
+import com.uisrael.inventario.infraestructura.persistencia.mapeadores.ISesionTokenJpaMapper;
 import com.uisrael.inventario.infraestructura.persistencia.mapeadores.IUsuarioTiJpaMapper;
 import com.uisrael.inventario.infraestructura.repositorios.IActaEntregaRecepcionJpaRepositorio;
 import com.uisrael.inventario.infraestructura.repositorios.IActivoDetalleJpaRepositorio;
@@ -71,6 +76,7 @@ import com.uisrael.inventario.infraestructura.repositorios.ICargoJpaRepositorio;
 import com.uisrael.inventario.infraestructura.repositorios.IEmpleadoJpaRepositorio;
 import com.uisrael.inventario.infraestructura.repositorios.IGrupoActivosJpaRepositorio;
 import com.uisrael.inventario.infraestructura.repositorios.IOficinaJpaRepositorio;
+import com.uisrael.inventario.infraestructura.repositorios.ISesionTokenJpaRepositorio;
 import com.uisrael.inventario.infraestructura.repositorios.IUsuarioTiJpaRepositorio;
 
 @Configuration
@@ -100,16 +106,20 @@ public class InventarioConfig {
 	}
 
 	@Bean
-	WebMvcConfigurer corsConfigurer() {
-		return new WebMvcConfigurer() {
-			@Override
-			public void addCorsMappings(CorsRegistry registry) {
-				registry.addMapping("/api/**")
-						.allowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*", "http://192.168.*.*:*")
-						.allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
-						.allowedHeaders("*");
-			}
-		};
+	Clock clock() {
+		return Clock.systemDefaultZone();
+	}
+
+	@Bean
+	PoliticaSesion politicaSesion(@Value("${app.auth.sesion.duracion}") Duration duracionSesion,
+			@Value("${app.auth.renovacion.duracion}") Duration ventanaRenovacion,
+			@Value("${app.auth.sesion.duracion-maxima}") Duration duracionMaxima) {
+		return new PoliticaSesion(duracionSesion, ventanaRenovacion, duracionMaxima);
+	}
+
+	@Bean
+	ISesionTokenRepositorio sesionTokenRepositorio(ISesionTokenJpaRepositorio jpaRepositorio, ISesionTokenJpaMapper mapper) {
+		return new SesionTokenRepositorioImpl(jpaRepositorio, mapper);
 	}
 
 	@Bean
@@ -200,9 +210,10 @@ public class InventarioConfig {
 
 	@Bean
 	IAuthUseCase authUseCase(IUsuarioTiRepositorio usuarioTiRepositorio, IEmpleadoRepositorio empleadoRepositorio,
-			PasswordEncoder passwordEncoder, IEmailSender emailSender,
-			@Value("${app.frontend.base-url}") String frontendBaseUrl) {
-		return new AuthUseCaseImpl(usuarioTiRepositorio, empleadoRepositorio, passwordEncoder, emailSender, frontendBaseUrl);
+			ISesionTokenRepositorio sesionTokenRepositorio, PasswordEncoder passwordEncoder, IEmailSender emailSender,
+			@Value("${app.frontend.base-url}") String frontendBaseUrl, PoliticaSesion politicaSesion, Clock clock) {
+		return new AuthUseCaseImpl(usuarioTiRepositorio, empleadoRepositorio, sesionTokenRepositorio, passwordEncoder,
+				emailSender, frontendBaseUrl, politicaSesion, clock);
 	}
 
 	@Bean
